@@ -129,6 +129,15 @@ tasks.withType<Test>().configureEach {
 	)
 }
 
+tasks.bootRun {
+	// IntelliJ Gradle 창이나 gradlew bootRun 으로 실행해도 start-local.ps1 과 같은 조건으로 뜨게 한다.
+	systemProperty("spring.profiles.active", System.getProperty("spring.profiles.active")?.takeIf { it.isNotBlank() } ?: "local")
+	if (System.getProperty("os.name").startsWith("Windows")) {
+		val runTemp = File(System.getenv("SystemRoot"), "Temp").absolutePath
+		jvmArgs("-Djdk.net.unixdomain.tmpdir=$runTemp", "-Djava.io.tmpdir=$runTemp")
+	}
+}
+
 tasks.test {
 	dependsOn(prepareTestDatabase)
 	doFirst {
