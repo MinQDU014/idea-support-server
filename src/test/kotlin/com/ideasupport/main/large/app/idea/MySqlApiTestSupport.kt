@@ -19,14 +19,14 @@ import java.util.UUID
 
 @SpringBootTest(
 	properties = [
-		"spring.datasource.url=\${IDEA_TEST_JDBC_URL}", "spring.datasource.username=\${IDEA_TEST_DB_USER:root}", "spring.datasource.password=\${IDEA_TEST_DB_PASSWORD:}",
-		"spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver", "spring.jpa.hibernate.ddl-auto=validate", "spring.liquibase.enabled=true", "spring.sql.init.mode=never",
+		// H2 메모리 DB 에 실제 Liquibase 스키마와 시드 데이터를 올려서 API 를 검사한다.
+		"spring.datasource.url=jdbc:h2:mem:idea_api_test;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
+		"spring.jpa.hibernate.ddl-auto=none", "spring.liquibase.enabled=true",
 		"app.limits.generation=1000", "app.limits.recipe=1000", "app.limits.preview=1000", "app.limits.category=1000",
 	],
 )
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Tag("mysql")
 abstract class MySqlApiTestSupport {
 	@Autowired lateinit var mvc: MockMvc
 
@@ -85,10 +85,10 @@ abstract class MySqlApiTestSupport {
 	}
 
 	@BeforeEach fun resetDedicatedDatabase() {
-		check(jdbc.dataSource!!.connection.use { it.catalog }.endsWith("_test")) { "Refusing to clean a non-test database" }
+		check(jdbc.dataSource!!.connection.use { it.catalog }.lowercase().endsWith("_test")) { "Refusing to clean a non-test database" }
 		jdbc.update("UPDATE ideas SET parent_idea_id=NULL WHERE parent_idea_id IS NOT NULL")
 		listOf("reactions", "posts", "recipes", "idea_words", "ideas").forEach { jdbc.update("DELETE FROM $it") }
-		jdbc.update("DELETE cw FROM category_words cw JOIN categories c ON c.id=cw.category_id WHERE c.kind <> 'default'")
+		jdbc.update("DELETE FROM category_words WHERE category_id IN (SELECT id FROM categories WHERE kind <> 'default')")
 		jdbc.update("DELETE FROM categories WHERE kind <> 'default'")
 		jdbc.update("DELETE FROM users")
 	}

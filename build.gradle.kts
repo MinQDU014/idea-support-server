@@ -1,6 +1,5 @@
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
-import groovy.json.JsonSlurper
 
 plugins {
 	id("org.springframework.boot") version "3.2.1"
@@ -76,13 +75,6 @@ tasks.withType<KotlinCompile> {
 	}
 }
 
-val prepareTestDatabase by tasks.registering(Exec::class) {
-	group = "verification"
-	description = "Starts this workspace's isolated MySQL test server on Windows."
-	onlyIf { System.getenv("IDEA_TEST_JDBC_URL").isNullOrBlank() && System.getProperty("os.name").startsWith("Windows") }
-	commandLine("pwsh", "-NoProfile", "-File", file("scripts/prepare-test-db.ps1").absolutePath)
-}
-
 tasks.withType<Test>().configureEach {
 	useJUnitPlatform()
 	// A build must run tests again and show results, including when production code is unchanged.
@@ -139,25 +131,6 @@ tasks.bootRun {
 }
 
 tasks.test {
-	dependsOn(prepareTestDatabase)
-	doFirst {
-		if (System.getenv("IDEA_TEST_JDBC_URL").isNullOrBlank()) {
-			val credentials = file(".local/mysql-test-access.json")
-			check(credentials.exists()) {
-				"Set IDEA_TEST_JDBC_URL, IDEA_TEST_DB_USER and IDEA_TEST_DB_PASSWORD to a dedicated MySQL database ending in _test. See docs/TESTING_AND_DEMO.md."
-			}
-			val access = JsonSlurper().parse(credentials) as Map<*, *>
-			environment(
-				"IDEA_TEST_JDBC_URL",
-				"jdbc:mysql://127.0.0.1:33307/idea_support_test?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true",
-			)
-			environment("IDEA_TEST_DB_USER", access["user"].toString())
-			environment("IDEA_TEST_DB_PASSWORD", access["password"].toString())
-		}
-		check(environment["IDEA_TEST_JDBC_URL"].toString().matches(Regex("jdbc:mysql://[^/]+/[A-Za-z0-9_]+_test(?:\\?.*)?"))) {
-			"Tests require a dedicated MySQL database whose name ends in _test."
-		}
-	}
 	finalizedBy(tasks.jacocoTestReport)
 }
 
