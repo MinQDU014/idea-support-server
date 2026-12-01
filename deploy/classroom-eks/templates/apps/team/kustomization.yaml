@@ -4,6 +4,8 @@ namespace: team
 resources:
   - mysql.yaml
   - spring.yaml
+  - hpa.yaml
+  - public.yaml
 images:
   - name: __IMAGE__
     newName: __IMAGE__

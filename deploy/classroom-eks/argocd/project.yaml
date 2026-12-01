@@ -19,3 +19,5 @@ spec:
       kind: Deployment
     - group: apps
       kind: StatefulSet
+    - group: autoscaling
+      kind: HorizontalPodAutoscaler

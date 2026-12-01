@@ -1,0 +1,13 @@
+# 수업 시연에서 강사 PC의 Locust가 실제 서비스 주소로 부하를 보내도록 spring을 외부에 연다.
+apiVersion: v1
+kind: Service
+metadata:
+  name: spring-public
+spec:
+  type: LoadBalancer
+  selector:
+    app: spring
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
